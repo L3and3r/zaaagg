@@ -733,6 +733,11 @@ try{if(!localStorage.getItem('zk_migr_names')){
   OLD.forEach((n,j)=>{for(const [o,k] of [['zk_face_'+j,'zk_face_n_'+n],['zk_best_'+j,'zk_best_n_'+n]]){const v=localStorage.getItem(o);if(v!=null){if(localStorage.getItem(k)==null)localStorage.setItem(k,v);localStorage.removeItem(o);}}});
   localStorage.setItem('zk_migr_names','1');}}catch(e){}
 const faces={};for(let i=0;i<STAGES.length;i++){try{const d=localStorage.getItem(fKey(i));if(d){const im=new Image();im.src=d;faces[i]=im;}}catch(e){}}
+/* Shared images: a file faces/<slug>.jpg|png|webp|jpeg next to index.html replaces the drawn mask for everyone.
+   An image chosen in the browser still wins for that viewer. Missing files are simply skipped. */
+const faceSlug=n=>n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const repoFaces={};STAGES.forEach((S,i)=>{const ex=['jpg','png','webp','jpeg'];let k=0;const im=new Image();im.onload=()=>{repoFaces[i]=im;};im.onerror=()=>{k++;if(k<ex.length)im.src='faces/'+faceSlug(S.boss)+'.'+ex[k];};im.src='faces/'+faceSlug(S.boss)+'.'+ex[0];});
+const faceOf=i=>faces[i]||repoFaces[i];
 let unlocked=1;try{unlocked=Math.max(1,Math.min(STAGES.length,+localStorage.getItem('zk_unlocked')||1));}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -799,7 +804,7 @@ function drawBladeTo(c,pz){const g=c.getContext('2d'),w=c.width,R=w*.44;g.clearR
   g.fillStyle='rgba(12,7,16,.85)';for(let k=0;k<6;k++){const a=k/6*Math.PI*2;g.beginPath();g.ellipse(Math.cos(a)*R*.55,Math.sin(a)*R*.55,R*.07,R*.16,a,0,7);g.fill();}
   g.fillStyle='#ff2a3d';g.beginPath();g.arc(0,0,R*.16*(1+pz*.25),0,7);g.fill();g.fillStyle='#0c0710';g.beginPath();g.arc(0,0,R*.05,0,7);g.fill();g.restore();}
 function drawMaskTo(c,i){const prev=cx,g=c.getContext('2d'),R=c.width*.42;cx=g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.save();g.translate(c.width/2,c.height/2);
-  const S=STAGES[i],im=faces[i];g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();
+  const S=STAGES[i],im=faceOf(i);g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();
   if(im&&im.complete&&im.naturalWidth)g.drawImage(im,-R,-R,R*2,R*2);else drawMask(i,S,R,{hp:1,max:1});g.restore();
   g.strokeStyle=S.col2;g.lineWidth=4;g.beginPath();g.arc(0,0,R,0,7);g.stroke();g.restore();cx=prev;}
 function menuFrame(){if(!menuEls||!menuEls.blade.isConnected)return;menuEls.h1.style.setProperty('--p',RM?0:pulse);drawBladeTo(menuEls.blade,pulse);document.querySelectorAll('canvas.mask').forEach(c=>drawMaskTo(c,+c.dataset.mask));}
@@ -1037,7 +1042,7 @@ function drawBoss(S){const b=boss,r=b.r*(1+pulse*.08);cx.save();cx.translate(b.x
   if(b.hp<b.max/2){cx.textAlign='right';cx.fillStyle=S.col2;cx.fillText('RAGE',x+bw,y+14);}
 }
 function drawFace(S,R,b){
-  const im=faces[stage];cx.save();cx.beginPath();cx.arc(0,0,R,0,7);cx.closePath();cx.fillStyle='#0c0710';cx.fill();cx.clip();
+  const im=faceOf(stage);cx.save();cx.beginPath();cx.arc(0,0,R,0,7);cx.closePath();cx.fillStyle='#0c0710';cx.fill();cx.clip();
   if(im&&im.complete&&im.naturalWidth){const k=1+pulse*.05;cx.drawImage(im,-R*k,-R*k,R*2*k,R*2*k);if(b.hp<b.max/2){cx.fillStyle=hexA(S.col,.28);cx.fillRect(-R,-R,R*2,R*2);}}
   else drawMask(stage,S,R,b);
   cx.restore();cx.strokeStyle=S.col2;cx.lineWidth=3;cx.beginPath();cx.arc(0,0,R,0,7);cx.stroke();
