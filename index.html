@@ -905,7 +905,7 @@ const arena=$('#arena');
 arena.addEventListener('pointerdown',e=>{if(!player||!$('#ov').hidden||e.target.closest('.dev'))return;const r=cv.getBoundingClientRect();drag={sx:e.clientX,sy:e.clientY,px:player.x,py:player.y,tx:player.x,ty:player.y};arena.setPointerCapture(e.pointerId);});
 arena.addEventListener('pointermove',e=>{if(!drag)return;drag.tx=drag.px+(e.clientX-drag.sx)*1.5;drag.ty=drag.py+(e.clientY-drag.sy)*1.5;});
 const endDrag=()=>{drag=null;};arena.addEventListener('pointerup',endDrag);arena.addEventListener('pointercancel',endDrag);
-$('#mute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.6;$('#mute').textContent='Geluid: '+(muted?'uit':'aan');});
+$('#mute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.7;$('#mute').textContent='Geluid: '+(muted?'uit':'aan');});
 
 /* ---------- update ---------- */
 function explode(){const S=st();ko.exploded=true;shake=RM?0:22;
