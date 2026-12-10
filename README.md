@@ -19,4 +19,4 @@ Besturing: WASD, pijltjestoetsen of slepen.
 - De eindbazen dragen namen van artiesten als eerbetoon. De maskers zijn zelf getekende figuren, geen portretten.
 - Voortgang, beste sets en eigen afbeeldingen staan alleen in de opslag van je eigen browser.
 
-De ontwikkelaarsmodus open je met de knop **Dev** of de toets `` ` ``.
+De ontwikkelaarsmodus is verborgen voor spelers. Open de pagina met `?dev=1` (of `#dev`) achter het adres; dan verschijnt de knop **Dev** en werkt de toets `` ` ``.

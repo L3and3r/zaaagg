@@ -905,7 +905,7 @@ const arena=$('#arena');
 arena.addEventListener('pointerdown',e=>{if(!player||!$('#ov').hidden||e.target.closest('.dev'))return;const r=cv.getBoundingClientRect();drag={sx:e.clientX,sy:e.clientY,px:player.x,py:player.y,tx:player.x,ty:player.y};arena.setPointerCapture(e.pointerId);});
 arena.addEventListener('pointermove',e=>{if(!drag)return;drag.tx=drag.px+(e.clientX-drag.sx)*1.5;drag.ty=drag.py+(e.clientY-drag.sy)*1.5;});
 const endDrag=()=>{drag=null;};arena.addEventListener('pointerup',endDrag);arena.addEventListener('pointercancel',endDrag);
-$('#mute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.6;$('#mute').textContent='Geluid: '+(muted?'uit':'aan');});
+$('#mute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.7;$('#mute').textContent='Geluid: '+(muted?'uit':'aan');});
 
 /* ---------- update ---------- */
 function explode(){const S=st();ko.exploded=true;shake=RM?0:22;
@@ -1340,6 +1340,9 @@ function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&2
 let last=performance.now();
 function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));if(ko&&!ko.exploded)dt*=.45;last=now;if(phase==='menu'){const mb=Math.floor(now/300);if(mb!==menuBeat){menuBeat=mb;pulse=1;}}update(dt);draw();if(phase==='menu')menuFrame();renderEnergy();requestAnimationFrame(loop);}
 STAGES.forEach(S=>S.bpm0=S.bpm);
+// dev mode is hidden for players: open it with index.html?dev=1, or with #dev (the artifact viewer only passes a hash)
+const DEV_OK=new URLSearchParams(location.search).has('dev')||location.hash==='#dev';
+$('#devBtn').hidden=!DEV_OK;
 const devEl=$('#dev');
 function devSync(){
   $('#devBoss').innerHTML=STAGES.map((S,i)=>`<button type="button" data-devstage="${i}" style="--c:${S.col}" class="${i===stage&&phase!=='menu'?'cur':''}">${S.boss}</button>`).join('');
@@ -1348,7 +1351,7 @@ function devSync(){
 }
 function devOpen(on){devEl.hidden=!on;$('#devBtn').setAttribute('aria-expanded',on);try{localStorage.setItem('zk_dev',on?'1':'');}catch(e){}if(on)devSync();}
 $('#devBtn').addEventListener('click',()=>devOpen(devEl.hidden));
-addEventListener('keydown',e=>{if(e.key==='`'||e.key==='§'){devOpen(devEl.hidden);}});
+addEventListener('keydown',e=>{if(DEV_OK&&(e.key==='`'||e.key==='§')){devOpen(devEl.hidden);}});
 function ensureRun(){if(!['build','drop','boss'].includes(phase))startStage();}
 function fillAll(){const S=st();S.need.forEach(id=>{collected.add(id);layers.add(id);});items=items.filter(i=>i.kind!=='part');renderHUD();}
 devEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;initAudio();
@@ -1372,7 +1375,18 @@ devEl.addEventListener('change',e=>{const el=e.target;
   else if(el.id==='devInv')dev.inv=el.checked;else if(el.id==='devCalm')dev.calm=el.checked;else if(el.id==='devPassive')dev.passive=el.checked;});
 devEl.addEventListener('input',e=>{if(e.target.id==='devBpm'){dev.bpm=true;st().bpm=+e.target.value;$('#devBpmOut').textContent=e.target.value;renderHUD();}
   if(e.target.id==='devNote')$('#devNoteOut').textContent=(e.target.value>0?'+':'')+e.target.value;});
-try{if(localStorage.getItem('zk_dev'))devOpen(true);}catch(e){}
+try{if(DEV_OK&&localStorage.getItem('zk_dev'))devOpen(true);}catch(e){}
+/* Tab hidden: browsers stop requestAnimationFrame but keep (throttled) timers running, so the music scheduler would
+   keep going while the game is frozen. Suspending the AudioContext freezes AC.currentTime, which stops the scheduler too. */
+let autoSuspended=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(AC&&AC.state==='running'){autoSuspended=true;AC.suspend().catch(()=>{});}
+  }else{
+    last=performance.now(); // no huge dt jump on return
+    if(AC&&autoSuspended){autoSuspended=false;AC.resume().catch(()=>{});}
+  }
+});
 menu();requestAnimationFrame(loop);
 })();
 </script>
